@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✦ STUDIO EDITOR ✦</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Noto+Sans+KR:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --bg3: #18181f;
+  --panel: #1c1c26;
+  --border: #2a2a38;
+  --border2: #3a3a50;
+  --accent: #c8a96e;
+  --accent2: #e8c98e;
+  --text: #e8e8f0;
+  --text2: #9090a8;
+  --text3: #5a5a70;
+  --danger: #e05555;
+  --success: #55c090;
+  --blue: #5588ee;
+  --preview-w: 270px;
+  --preview-h: 480px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Noto Sans KR', sans-serif; font-size: 13px; }
+
+/* ── LAYOUT ── */
+#app { display: grid; grid-template-rows: 52px 1fr; height: 100vh; }
+
+/* ── TOPBAR ── */
+#topbar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 20px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+}
+#logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 20px; font-weight: 300; letter-spacing: 4px;
+  color: var(--accent); white-space: nowrap;
+}
+#logo span { font-style: italic; }
+.topbar-sep { flex: 1; }
+.btn-export {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 20px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; border-radius: 4px;
+  color: #1a1200; font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+  letter-spacing: 1px; transition: opacity .2s;
+}
+.btn-export:hover { opacity: .85; }
+.btn-export svg { width:14px; height:14px; }
+
+/* ── MAIN AREA ── */
+#main { display: flex; overflow: hidden; }
+
+/* ── LEFT SIDEBAR ── */
+#sidebar {
+  width: 240px; min-width: 240px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+#sidebar::-webkit-scrollbar { width: 4px; }
+#sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.section {
+  border-bottom: 1px solid var(--border);
+}
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px; cursor: pointer;
+  user-select: none;
+  transition: background .15s;
+}
+.section-header:hover { background: var(--bg3); }
+.section-title {
+  font-size: 11px; font-weight: 700; letter-spacing: 2px;
+  color: var(--accent); text-transform: uppercase;
+}
+.section-arrow { color: var(--text3); font-size: 10px; transition: transform .2s; }
+.section-arrow.open { transform: rotate(90deg); }
+.section-body { padding: 10px 14px 14px; display: none; }
+.section-body.open { display: block; }
+
+/* TEXT SECTION */
+.text-row { margin-bottom: 10px; }
+.text-label { font-size: 10px; color: var(--text3); letter-spacing: 1px; margin-bottom: 4px; }
+.text-input {
+  width: 100%; padding: 7px 10px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 3px; color: var(--text);
+  font-family: 'Noto Sans KR', sans-serif; font-size: 12px;
+  transition: border-color .2s;
+}
+.text-input:focus { outline: none; border-color: var(--accent); }
+
+/* UPLOAD SECTION */
+.upload-zone {
+  border: 1px dashed var(--border2);
+  border-radius: 4px; padding: 12px;
+  text-align: center; cursor: pointer;
+  transition: border-color .2s, background .2s;
+  margin-bottom: 8px;
+}
+.upload-zone:hover { border-color: var(--accent); background: rgba(200,169,110,.05); }
+.upload-zone-icon { font-size: 20px; margin-bottom: 4px; }
+.upload-zone-text { font-size: 11px; color: var(--text2); line-height: 1.5; }
+.upload-zone-limit { font-size: 10px; color: var(--text3); margin-top: 2px; }
+input[type=file] { display: none; }
+
+.media-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+.media-list::-webkit-scrollbar { width: 3px; }
+.media-list::-webkit-scrollbar-thumb { background: var(--border2); }
+.media-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 3px; cursor: pointer;
+  transition: border-color .2s;
+}
+.media-item:hover { border-color: var(--accent); }
+.media-item.active { border-color: var(--accent); background: rgba(200,169,110,.1); }
+.media-thumb {
+  width: 32px; height: 40px; object-fit: cover;
+  border-radius: 2px; background: var(--border2);
+  flex-shrink: 0;
+}
+.media-thumb-video {
+  width: 32px; height: 40px; border-radius: 2px;
+  background: var(--border2); display: flex;
+  align-items: center; justify-content: center;
+  color: var(--text3); font-size: 16px; flex-shrink: 0;
+}
+.media-info { flex: 1; min-width: 0; }
+.media-name { font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-meta { font-size: 10px; color: var(--text3); margin-top: 1px; }
+.media-del {
+  color: var(--text3); cursor: pointer; font-size: 14px; flex-shrink: 0;
+  transition: color .15s; line-height: 1;
+}
+.media-del:hover { color: var(--danger); }
+
+/* AUDIO */
+.audio-type-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.audio-tab {
+  flex: 1; padding: 5px; text-align: center;
+  border: 1px solid var(--border); border-radius: 3px;
+  font-size: 10px; cursor: pointer; color: var(--text2);
+  letter-spacing: .5px; transition: all .15s;
+}
+.audio-tab.active { border-color: var(--accent); color: var(--accent); background: rgba(200,169,110,.08); }
+
+/* ANIMATION SECTION */
+.anim-category { margin-bottom: 10px; }
+.anim-cat-label { font-size: 10px; color: var(--text3); letter-spacing: 1px; margin-bottom: 6px; }
+.anim-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.anim-btn {
+  padding: 6px 4px; text-align: center;
+  border: 1px solid var(--border); border-radius: 3px;
+  font-size: 10px; cursor: pointer; color: var(--text2);
+  transition: all .15s; line-height: 1.4;
+  background: var(--bg3);
+}
+.anim-btn:hover { border-color: var(--accent); color: var(--accent); }
+.anim-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(200,169,110,.12); }
+.anim-icon { font-size: 16px; display: block; margin-bottom: 2px; }
+
+.transition-grid { display: flex; gap: 5px; }
+.trans-btn {
+  flex: 1; padding: 7px 4px; text-align: center;
+  border: 1px solid var(--border); border-radius: 3px;
+  font-size: 11px; cursor: pointer; color: var(--text2);
+  transition: all .15s; background: var(--bg3); letter-spacing: .5px;
+}
+.trans-btn:hover { border-color: var(--blue); color: var(--blue); }
+.trans-btn.active { border-color: var(--blue); color: var(--blue); background: rgba(85,136,238,.1); }
+
+/* ── CENTER PREVIEW ── */
+#center {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px; overflow: hidden; background: var(--bg);
+}
+#preview-wrap {
+  position: relative;
+  width: var(--preview-w); height: var(--preview-h);
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--border), 0 8px 40px rgba(0,0,0,.6);
+}
+#preview-canvas {
+  width: 100%; height: 100%;
+  position: absolute; inset: 0; z-index: 1;
+}
+#preview-overlay {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column;
+  padding: 20px 16px;
+  pointer-events: none;
+}
+.overlay-top {
+  text-align: center;
+}
+#txt-first {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px; font-weight: 300; font-style: italic;
+  color: rgba(255,255,255,.9);
+  text-shadow: 0 1px 8px rgba(0,0,0,.8);
+  letter-spacing: 2px; line-height: 1.4;
+  white-space: pre-wrap;
+}
+#txt-second {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px; font-weight: 400;
+  color: rgba(255,255,255,.8);
+  text-shadow: 0 1px 6px rgba(0,0,0,.8);
+  letter-spacing: 1px; margin-top: 4px;
+  white-space: pre-wrap;
+}
+.overlay-bottom { margin-top: auto; text-align: center; }
+#txt-third {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 11px; font-weight: 300;
+  color: rgba(255,255,255,.7);
+  text-shadow: 0 1px 6px rgba(0,0,0,.8);
+  letter-spacing: 2px;
+  white-space: pre-wrap;
+}
+/* particle canvas */
+#particle-canvas {
+  position: absolute; inset: 0; z-index: 3;
+  pointer-events: none;
+}
+
+#controls {
+  display: flex; align-items: center; gap: 12px;
+}
+.ctrl-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--border2);
+  background: var(--panel);
+  color: var(--text); font-size: 14px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.ctrl-btn:hover { border-color: var(--accent); color: var(--accent); }
+.ctrl-btn.play-btn {
+  width: 44px; height: 44px; font-size: 16px;
+  border-color: var(--accent); color: var(--accent);
+}
+.timeline-bar {
+  width: var(--preview-w);
+  height: 4px; background: var(--border);
+  border-radius: 2px; cursor: pointer;
+  position: relative;
+}
+.timeline-prog {
+  height: 100%; background: var(--accent);
+  border-radius: 2px; transition: width .3s linear;
+  width: 0%;
+}
+.timeline-time {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; color: var(--text2); text-align: right;
+  width: var(--preview-w);
+}
+
+/* ── RIGHT PANEL ── */
+#right-panel {
+  width: 200px; min-width: 200px;
+  background: var(--bg2);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+  padding-bottom: 20px;
+}
+#right-panel::-webkit-scrollbar { width: 4px; }
+#right-panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+.rp-section { border-bottom: 1px solid var(--border); padding: 12px 14px; }
+.rp-title { font-size: 10px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.rp-info-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.rp-label { font-size: 10px; color: var(--text3); }
+.rp-value { font-size: 11px; color: var(--text2); font-family: 'Space Mono', monospace; }
+
+.status-dot {
+  display: inline-block; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--text3); margin-right: 6px;
+  vertical-align: middle;
+}
+.status-dot.active { background: var(--success); }
+
+/* SEQUENCE */
+.seq-list { display: flex; flex-direction: column; gap: 5px; max-height: 300px; overflow-y: auto; }
+.seq-list::-webkit-scrollbar { width: 3px; }
+.seq-list::-webkit-scrollbar-thumb { background: var(--border2); }
+.seq-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 7px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 3px; font-size: 11px; cursor: pointer;
+}
+.seq-item.playing { border-color: var(--accent); color: var(--accent); }
+.seq-item-idx { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--text3); flex-shrink: 0; }
+.seq-item-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text2); }
+.seq-item-dur { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--text3); }
+
+/* MODAL */
+#modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.85);
+  z-index: 200; display: none; align-items: center; justify-content: center;
+}
+#modal-overlay.open { display: flex; }
+#modal {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 28px; width: 360px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.8);
+}
+#modal h3 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px; font-weight: 300; color: var(--accent);
+  letter-spacing: 3px; margin-bottom: 16px;
+}
+.modal-progress {
+  width: 100%; height: 4px; background: var(--border);
+  border-radius: 2px; margin-bottom: 12px; overflow: hidden;
+}
+.modal-progress-bar {
+  height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 2px; transition: width .3s;
+}
+#modal-status { font-size: 12px; color: var(--text2); margin-bottom: 20px; min-height: 18px; }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.btn-primary {
+  padding: 8px 20px; border: none; border-radius: 3px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #1a1200; font-weight: 700; font-size: 12px;
+  cursor: pointer; letter-spacing: 1px; transition: opacity .2s;
+}
+.btn-primary:hover { opacity: .85; }
+.btn-secondary {
+  padding: 8px 16px; border: 1px solid var(--border2); border-radius: 3px;
+  background: transparent; color: var(--text2); font-size: 12px;
+  cursor: pointer; transition: border-color .2s;
+}
+.btn-secondary:hover { border-color: var(--text2); }
+
+/* Slide animations on preview */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes zoomIn { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: scale(1); } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+
+.slide-fade { animation: fadeIn .8s ease forwards; }
+.slide-zoom { animation: zoomIn .8s ease forwards; }
+.slide-slide { animation: slideIn .6s ease forwards; }
+
+/* Toast */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--panel); border: 1px solid var(--border2);
+  border-radius: 4px; padding: 10px 20px;
+  font-size: 12px; color: var(--text); z-index: 300;
+  opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+#toast.show { opacity: 1; }
+
+/* Slider */
+.vol-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.vol-label { font-size: 10px; color: var(--text3); width: 52px; }
+input[type=range] {
+  flex: 1; height: 3px; appearance: none;
+  background: var(--border2); border-radius: 2px; cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance: none; width: 12px; height: 12px;
+  background: var(--accent); border-radius: 50%;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <div id="logo">STUDIO <span>editor</span></div>
+    <div class="topbar-sep"></div>
+    <span id="total-dur-label" style="font-family:'Space Mono',monospace;font-size:11px;color:var(--text3);">00:00</span>
+    <button class="btn-export" onclick="openExportModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      MP4 내보내기
+    </button>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+
+      <!-- TEXT -->
+      <div class="section">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">문구 편집</span>
+          <span class="section-arrow open">▶</span>
+        </div>
+        <div class="section-body open">
+          <div class="text-row">
+            <div class="text-label">▲ 상단 · 퍼스트</div>
+            <textarea class="text-input" id="txt1" rows="2" placeholder="첫 번째 문구" oninput="updateTexts()"></textarea>
+          </div>
+          <div class="text-row">
+            <div class="text-label">▲ 상단 · 세컨드</div>
+            <textarea class="text-input" id="txt2" rows="2" placeholder="두 번째 문구" oninput="updateTexts()"></textarea>
+          </div>
+          <div class="text-row">
+            <div class="text-label">▼ 하단 · 서드</div>
+            <textarea class="text-input" id="txt3" rows="2" placeholder="세 번째 문구" oninput="updateTexts()"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- IMAGES -->
+      <div class="section">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">이미지 <span id="img-count" style="color:var(--text3);font-size:10px;">(0/10)</span></span>
+          <span class="section-arrow">▶</span>
+        </div>
+        <div class="section-body">
+          <input type="file" id="imgInput" accept="image/*" multiple onchange="addImages(this)">
+          <div class="upload-zone" onclick="document.getElementById('imgInput').click()">
+            <div class="upload-zone-icon">🖼️</div>
+            <div class="upload-zone-text">이미지 클릭 또는 드래그</div>
+            <div class="upload-zone-limit">9:16 비율 권장 · 최대 10장</div>
+          </div>
+          <div class="anim-cat-label" style="margin-bottom:6px;">슬라이드 전환 효과</div>
+          <div class="transition-grid" style="margin-bottom:8px;">
+            <div class="trans-btn active" data-trans="fade" onclick="setImgTrans(this,'fade')">페이드</div>
+            <div class="trans-btn" data-trans="zoom" onclick="setImgTrans(this,'zoom')">줌</div>
+            <div class="trans-btn" data-trans="slide" onclick="setImgTrans(this,'slide')">슬라이드</div>
+          </div>
+          <div class="anim-cat-label">슬라이드 간격</div>
+          <div class="vol-row" style="margin-bottom:6px;">
+            <span class="vol-label">3~10초</span>
+            <input type="range" min="3" max="10" value="5" id="slide-interval" oninput="slideInterval=+this.value; document.getElementById('slide-interval-val').textContent=this.value+'초'">
+            <span id="slide-interval-val" style="font-size:10px;color:var(--text2);width:30px;">5초</span>
+          </div>
+          <div class="media-list" id="img-list"></div>
+        </div>
+      </div>
+
+      <!-- VIDEOS -->
+      <div class="section">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">동영상 <span id="vid-count" style="color:var(--text3);font-size:10px;">(0/5)</span></span>
+          <span class="section-arrow">▶</span>
+        </div>
+        <div class="section-body">
+          <input type="file" id="vidInput" accept="video/*" multiple onchange="addVideos(this)">
+          <div class="upload-zone" onclick="document.getElementById('vidInput').click()">
+            <div class="upload-zone-icon">🎬</div>
+            <div class="upload-zone-text">동영상 클릭 또는 드래그</div>
+            <div class="upload-zone-limit">9:16 비율 권장 · 최대 5개</div>
+          </div>
+          <div class="media-list" id="vid-list"></div>
+        </div>
+      </div>
+
+      <!-- AUDIO -->
+      <div class="section">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">오디오</span>
+          <span class="section-arrow">▶</span>
+        </div>
+        <div class="section-body">
+          <div class="audio-type-tabs">
+            <div class="audio-tab active" onclick="setAudioTab(this,'music')">🎵 음악</div>
+            <div class="audio-tab" onclick="setAudioTab(this,'narration')">🎙️ 나레이션</div>
+          </div>
+          <input type="file" id="musicInput" accept="audio/*" onchange="addAudio(this,'music')">
+          <input type="file" id="narInput" accept="audio/*" onchange="addAudio(this,'narration')">
+          <div id="audio-upload-zone" class="upload-zone" onclick="document.getElementById('musicInput').click()">
+            <div class="upload-zone-icon">🎵</div>
+            <div class="upload-zone-text">음악 파일 업로드</div>
+            <div class="upload-zone-limit">MP3, WAV, AAC</div>
+          </div>
+          <div id="music-item" style="display:none;" class="media-item">
+            <div style="font-size:20px;">🎵</div>
+            <div class="media-info">
+              <div class="media-name" id="music-name">—</div>
+              <div class="media-meta">음악</div>
+            </div>
+            <div class="media-del" onclick="removeAudio('music')">✕</div>
+          </div>
+          <div id="nar-item" style="display:none;" class="media-item" style="margin-top:6px;">
+            <div style="font-size:20px;">🎙️</div>
+            <div class="media-info">
+              <div class="media-name" id="nar-name">—</div>
+              <div class="media-meta">나레이션</div>
+            </div>
+            <div class="media-del" onclick="removeAudio('narration')">✕</div>
+          </div>
+          <div class="vol-row" style="margin-top:10px;">
+            <span class="vol-label">음악 볼륨</span>
+            <input type="range" min="0" max="100" value="70" id="music-vol" oninput="setVolume('music',this.value)">
+          </div>
+          <div class="vol-row">
+            <span class="vol-label">나레이션</span>
+            <input type="range" min="0" max="100" value="100" id="nar-vol" oninput="setVolume('narration',this.value)">
+          </div>
+        </div>
+      </div>
+
+      <!-- ANIMATION -->
+      <div class="section">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">애니메이션 효과</span>
+          <span class="section-arrow">▶</span>
+        </div>
+        <div class="section-body">
+          <div class="anim-cat-label">자연 · 계절</div>
+          <div class="anim-grid">
+            <div class="anim-btn" data-anim="starlight" onclick="selectAnim(this)"><span class="anim-icon">✨</span>별빛</div>
+            <div class="anim-btn" data-anim="rain" onclick="selectAnim(this)"><span class="anim-icon">🌧️</span>소나기</div>
+            <div class="anim-btn" data-anim="drizzle" onclick="selectAnim(this)"><span class="anim-icon">🌦️</span>이슬비</div>
+            <div class="anim-btn" data-anim="snow" onclick="selectAnim(this)"><span class="anim-icon">❄️</span>눈송이</div>
+            <div class="anim-btn" data-anim="cherry" onclick="selectAnim(this)"><span class="anim-icon">🌸</span>벚꽃</div>
+            <div class="anim-btn" data-anim="petals" onclick="selectAnim(this)"><span class="anim-icon">🌼</span>작은꽃</div>
+            <div class="anim-btn" data-anim="sunlight" onclick="selectAnim(this)"><span class="anim-icon">☀️</span>햇빛</div>
+            <div class="anim-btn" data-anim="leaves" onclick="selectAnim(this)"><span class="anim-icon">🍂</span>낙엽</div>
+            <div class="anim-btn" data-anim="smallleaves" onclick="selectAnim(this)"><span class="anim-icon">🍃</span>작은낙엽</div>
+            <div class="anim-btn" data-anim="steam" onclick="selectAnim(this)"><span class="anim-icon">💨</span>수증기</div>
+            <div class="anim-btn" data-anim="fog" onclick="selectAnim(this)"><span class="anim-icon">🌫️</span>김서림</div>
+            <div class="anim-btn" data-anim="mist" onclick="selectAnim(this)"><span class="anim-icon">🌁</span>안개</div>
+          </div>
+          <div style="margin-top:8px;">
+            <div class="anim-btn" data-anim="none" onclick="selectAnim(this)" style="width:100%;"><span class="anim-icon">⭕</span>효과 없음</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /sidebar -->
+
+    <!-- CENTER -->
+    <div id="center">
+      <div id="preview-wrap">
+        <canvas id="preview-canvas"></canvas>
+        <div id="preview-overlay">
+          <div class="overlay-top">
+            <div id="txt-first"></div>
+            <div id="txt-second"></div>
+          </div>
+          <div class="overlay-bottom">
+            <div id="txt-third"></div>
+          </div>
+        </div>
+        <canvas id="particle-canvas"></canvas>
+      </div>
+
+      <div class="timeline-bar" id="timeline-bar" onclick="seekTimeline(event)">
+        <div class="timeline-prog" id="timeline-prog"></div>
+      </div>
+      <div class="timeline-time" id="timeline-time">00:00 / 00:00</div>
+
+      <div id="controls">
+        <button class="ctrl-btn" onclick="prevClip()" title="이전">⏮</button>
+        <button class="ctrl-btn play-btn" id="play-btn" onclick="togglePlay()">▶</button>
+        <button class="ctrl-btn" onclick="nextClip()" title="다음">⏭</button>
+        <button class="ctrl-btn" onclick="toggleMute()" id="mute-btn" title="음소거">🔊</button>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div id="right-panel">
+      <div class="rp-section">
+        <div class="rp-title">프로젝트 정보</div>
+        <div class="rp-info-row"><span class="rp-label">해상도</span><span class="rp-value">1080×1920</span></div>
+        <div class="rp-info-row"><span class="rp-label">비율</span><span class="rp-value">9 : 16</span></div>
+        <div class="rp-info-row"><span class="rp-label">이미지</span><span class="rp-value" id="rp-img">0 / 10</span></div>
+        <div class="rp-info-row"><span class="rp-label">동영상</span><span class="rp-value" id="rp-vid">0 / 5</span></div>
+        <div class="rp-info-row"><span class="rp-label">총 길이</span><span class="rp-value" id="rp-dur">00:00</span></div>
+        <div class="rp-info-row"><span class="rp-label">애니메이션</span><span class="rp-value" id="rp-anim">없음</span></div>
+      </div>
+      <div class="rp-section">
+        <div class="rp-title">재생 목록</div>
+        <div class="seq-list" id="seq-list"></div>
+      </div>
+      <div class="rp-section" style="border:none;">
+        <div class="rp-title">현재 클립</div>
+        <div class="rp-info-row"><span class="rp-label">상태</span><span class="rp-value"><span class="status-dot active" id="status-dot"></span><span id="status-text">대기중</span></span></div>
+        <div class="rp-info-row"><span class="rp-label">클립</span><span class="rp-value" id="rp-clip-idx">—</span></div>
+        <div class="rp-info-row"><span class="rp-label">종류</span><span class="rp-value" id="rp-clip-type">—</span></div>
+      </div>
+    </div>
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- EXPORT MODAL -->
+<div id="modal-overlay">
+  <div id="modal">
+    <h3>MP4 내보내기</h3>
+    <div class="modal-progress"><div class="modal-progress-bar" id="modal-prog-bar" style="width:0%"></div></div>
+    <div id="modal-status">준비 중...</div>
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="closeModal()">닫기</button>
+      <button class="btn-primary" id="modal-dl-btn" style="display:none;" onclick="downloadVideo()">💾 저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── STATE ──
+let images = [];      // {file, url, name}
+let videos = [];      // {file, url, name, duration}
+let musicAudio = null;   // HTMLAudioElement
+let narAudio = null;
+let slideInterval = 5;
+let currentAnim = 'none';
+let imgTransition = 'fade';
+let isPlaying = false;
+let isMuted = false;
+let currentClipIdx = 0;
+let slideTimer = null;
+let totalDuration = 0;
+let elapsed = 0;
+let clockTimer = null;
+let exportedBlob = null;
+
+// Build sequence: images first (each 5s), then videos
+function buildSequence() {
+  const seq = [];
+  images.forEach((img, i) => seq.push({ type: 'image', data: img, idx: i, duration: slideInterval }));
+  videos.forEach((vid, i) => seq.push({ type: 'video', data: vid, idx: i, duration: vid.duration || 5 }));
+  return seq;
+}
+
+// ── CANVAS SETUP ──
+const canvas = document.getElementById('preview-canvas');
+const ctx = canvas.getContext('2d');
+const pw = 270, ph = 480;
+canvas.width = pw; canvas.height = ph;
+
+const pCanvas = document.getElementById('particle-canvas');
+const pCtx = pCanvas.getContext('2d');
+pCanvas.width = pw; pCanvas.height = ph;
+
+// ── PARTICLES ──
+let particles = [];
+let particleAnim = null;
+const ANIM_CONFIGS = {
+  none: null,
+  starlight: { count:80, color:'rgba(255,255,200,', size:[1,3], speed:[0.2,0.8], type:'twinkle', drift:0.2 },
+  rain:      { count:120, color:'rgba(150,190,255,', size:[1,1.5], speed:[6,10], type:'line', angle:15, drift:0.5 },
+  drizzle:   { count:60, color:'rgba(180,210,255,', size:[0.8,1.2], speed:[3,5], type:'line', angle:10, drift:0.3 },
+  snow:      { count:60, color:'rgba(220,235,255,', size:[2,5], speed:[0.5,1.5], type:'circle', drift:1.2 },
+  cherry:    { count:40, color:'rgba(255,180,200,', size:[4,8], speed:[0.8,1.8], type:'petal', drift:1.5 },
+  petals:    { count:50, color:'rgba(255,220,240,', size:[2,4], speed:[0.6,1.4], type:'petal', drift:1.0 },
+  sunlight:  { count:30, color:'rgba(255,240,150,', size:[2,6], speed:[0.3,0.8], type:'ray', drift:0.5 },
+  leaves:    { count:25, color:'rgba(200,120,30,',  size:[6,12], speed:[1.0,2.0], type:'leaf', drift:2.0 },
+  smallleaves:{ count:40, color:'rgba(180,140,50,', size:[3,6],  speed:[0.8,1.6], type:'leaf', drift:1.5 },
+  steam:     { count:20, color:'rgba(200,220,255,', size:[8,18], speed:[0.4,0.9], type:'steam', drift:0.8 },
+  fog:       { count:15, color:'rgba(180,190,210,', size:[20,45], speed:[0.2,0.5], type:'fog', drift:0.3 },
+  mist:      { count:10, color:'rgba(200,210,220,', size:[30,60], speed:[0.1,0.3], type:'fog', drift:0.2 },
+};
+
+function initParticles(anim) {
+  cancelAnimationFrame(particleAnim);
+  pCtx.clearRect(0,0,pw,ph);
+  particles = [];
+  const cfg = ANIM_CONFIGS[anim];
+  if (!cfg) return;
+  for (let i = 0; i < cfg.count; i++) {
+    particles.push(createParticle(cfg, true));
+  }
+  animateParticles(cfg);
+}
+
+function createParticle(cfg, randomY=false) {
+  const size = cfg.size[0] + Math.random()*(cfg.size[1]-cfg.size[0]);
+  const speed = cfg.speed[0] + Math.random()*(cfg.speed[1]-cfg.speed[0]);
+  const alpha = 0.4 + Math.random()*0.6;
+  return {
+    x: Math.random()*pw,
+    y: randomY ? Math.random()*ph : -size*2,
+    size, speed, alpha,
+    drift: (Math.random()-0.5)*cfg.drift,
+    angle: cfg.angle || 0,
+    rotation: Math.random()*Math.PI*2,
+    rotSpeed: (Math.random()-0.5)*0.05,
+    phase: Math.random()*Math.PI*2,
+    life: Math.random(),
+  };
+}
+
+function animateParticles(cfg) {
+  pCtx.clearRect(0,0,pw,ph);
+  particles.forEach((p, i) => {
+    drawParticle(p, cfg);
+    updateParticle(p, cfg, i);
+  });
+  particleAnim = requestAnimationFrame(() => animateParticles(cfg));
+}
+
+function drawParticle(p, cfg) {
+  pCtx.save();
+  pCtx.globalAlpha = p.alpha;
+  const c = cfg.color;
+  if (cfg.type === 'twinkle') {
+    const flicker = 0.5 + 0.5*Math.sin(Date.now()*0.003 + p.phase);
+    pCtx.globalAlpha = p.alpha * flicker;
+    pCtx.fillStyle = c+'1)';
+    pCtx.shadowColor = 'rgba(255,255,200,0.8)';
+    pCtx.shadowBlur = p.size*3;
+    pCtx.beginPath();
+    pCtx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    pCtx.fill();
+  } else if (cfg.type === 'line') {
+    const dx = Math.sin(p.angle*Math.PI/180)*p.size*8;
+    const dy = Math.cos(p.angle*Math.PI/180)*p.size*8;
+    pCtx.strokeStyle = c+'0.6)';
+    pCtx.lineWidth = p.size;
+    pCtx.lineCap = 'round';
+    pCtx.beginPath();
+    pCtx.moveTo(p.x, p.y);
+    pCtx.lineTo(p.x+dx, p.y+dy);
+    pCtx.stroke();
+  } else if (cfg.type === 'circle') {
+    pCtx.fillStyle = c+'0.7)';
+    pCtx.shadowColor = c+'0.4)';
+    pCtx.shadowBlur = p.size;
+    pCtx.beginPath();
+    pCtx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    pCtx.fill();
+  } else if (cfg.type === 'petal') {
+    pCtx.translate(p.x, p.y);
+    pCtx.rotate(p.rotation);
+    pCtx.fillStyle = c+'0.7)';
+    pCtx.beginPath();
+    pCtx.ellipse(0, 0, p.size*0.6, p.size, 0, 0, Math.PI*2);
+    pCtx.fill();
+  } else if (cfg.type === 'ray') {
+    const grd = pCtx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*4);
+    grd.addColorStop(0, c+'0.3)');
+    grd.addColorStop(1, c+'0)');
+    pCtx.fillStyle = grd;
+    pCtx.beginPath();
+    pCtx.arc(p.x, p.y, p.size*4, 0, Math.PI*2);
+    pCtx.fill();
+  } else if (cfg.type === 'leaf') {
+    pCtx.translate(p.x, p.y);
+    pCtx.rotate(p.rotation);
+    pCtx.fillStyle = c+'0.8)';
+    pCtx.beginPath();
+    pCtx.ellipse(0,0,p.size*0.4,p.size,0,0,Math.PI*2);
+    pCtx.fill();
+    pCtx.strokeStyle = c+'0.5)';
+    pCtx.lineWidth = 0.5;
+    pCtx.beginPath();
+    pCtx.moveTo(0,-p.size);
+    pCtx.lineTo(0,p.size);
+    pCtx.stroke();
+  } else if (cfg.type === 'steam' || cfg.type === 'fog') {
+    const grd = pCtx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size);
+    const fade = cfg.type === 'fog' ? 0.08 : 0.12;
+    grd.addColorStop(0, c+fade+')');
+    grd.addColorStop(1, c+'0)');
+    pCtx.fillStyle = grd;
+    pCtx.beginPath();
+    pCtx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    pCtx.fill();
+  }
+  pCtx.restore();
+}
+
+function updateParticle(p, cfg, i) {
+  const angle = cfg.angle || 0;
+  p.x += p.drift + Math.sin(angle*Math.PI/180)*p.speed*0.3;
+  p.y += p.speed;
+  p.rotation += p.rotSpeed;
+  p.phase += 0.02;
+  if (cfg.type === 'steam' || cfg.type === 'fog') {
+    p.alpha -= 0.001;
+    p.size += 0.1;
+  }
+  const reset = p.y > ph + p.size*2 || p.x < -50 || p.x > pw+50 || (cfg.type==='steam'&&p.alpha<=0);
+  if (reset) { Object.assign(p, createParticle(cfg, false)); }
+}
+
+// ── PREVIEW RENDERING ──
+let currentImg = null;
+let currentVideo = null;
+let videoEl = null;
+
+function drawPreview() {
+  ctx.clearRect(0,0,pw,ph);
+  if (currentImg) {
+    ctx.drawImage(currentImg, 0, 0, pw, ph);
+  } else if (videoEl) {
+    try { ctx.drawImage(videoEl, 0, 0, pw, ph); } catch(e){}
+  } else {
+    // placeholder
+    ctx.fillStyle = '#111118';
+    ctx.fillRect(0,0,pw,ph);
+    ctx.fillStyle = '#2a2a38';
+    ctx.font = '13px Noto Sans KR';
+    ctx.textAlign = 'center';
+    ctx.fillText('미디어를 업로드하세요', pw/2, ph/2);
+  }
+  if (videoEl && !videoEl.paused) {
+    requestAnimationFrame(drawPreview);
+  }
+}
+
+function showImageClip(imgObj) {
+  stopVideoEl();
+  currentVideo = null;
+  const img = new Image();
+  img.onload = () => {
+    currentImg = img;
+    drawPreview();
+  };
+  img.src = imgObj.url;
+}
+
+function showVideoClip(vidObj) {
+  currentImg = null;
+  if (videoEl) { videoEl.pause(); videoEl.src=''; }
+  videoEl = document.createElement('video');
+  videoEl.src = vidObj.url;
+  videoEl.muted = isMuted;
+  videoEl.playsInline = true;
+  videoEl.crossOrigin = 'anonymous';
+  videoEl.onended = () => nextClip();
+  if (isPlaying) {
+    videoEl.play();
+    (function loop(){ drawPreview(); if(videoEl&&!videoEl.paused) requestAnimationFrame(loop); })();
+  } else {
+    videoEl.addEventListener('loadeddata', () => { drawPreview(); }, {once:true});
+  }
+}
+
+function stopVideoEl() {
+  if (videoEl) { videoEl.pause(); videoEl.src = ''; videoEl = null; }
+}
+
+// ── SEQUENCE PLAYBACK ──
+function getSeq() { return buildSequence(); }
+
+function loadClip(idx) {
+  const seq = getSeq();
+  if (!seq.length) return;
+  idx = Math.max(0, Math.min(idx, seq.length-1));
+  currentClipIdx = idx;
+  const clip = seq[idx];
+  clearTimeout(slideTimer);
+
+  // update UI
+  document.getElementById('rp-clip-idx').textContent = `${idx+1} / ${seq.length}`;
+  document.getElementById('rp-clip-type').textContent = clip.type === 'image' ? '이미지' : '동영상';
+  updateSeqList();
+
+  if (clip.type === 'image') {
+    showImageClip(clip.data);
+    applyImgTransitionClass();
+    if (isPlaying) {
+      slideTimer = setTimeout(() => nextClip(), clip.duration * 1000);
+    }
+  } else {
+    showVideoClip(clip.data);
+  }
+}
+
+function applyImgTransitionClass() {
+  const wrap = document.getElementById('preview-wrap');
+  wrap.classList.remove('slide-fade','slide-zoom','slide-slide');
+  void wrap.offsetWidth;
+  if (imgTransition === 'fade') wrap.classList.add('slide-fade');
+  else if (imgTransition === 'zoom') wrap.classList.add('slide-zoom');
+  else if (imgTransition === 'slide') wrap.classList.add('slide-slide');
+}
+
+function nextClip() {
+  const seq = getSeq();
+  if (!seq.length) return;
+  const next = (currentClipIdx + 1) % seq.length;
+  loadClip(next);
+}
+
+function prevClip() {
+  const seq = getSeq();
+  if (!seq.length) return;
+  const prev = (currentClipIdx - 1 + seq.length) % seq.length;
+  loadClip(prev);
+}
+
+function togglePlay() {
+  if (!getSeq().length) { showToast('미디어를 먼저 업로드하세요'); return; }
+  isPlaying = !isPlaying;
+  document.getElementById('play-btn').textContent = isPlaying ? '⏸' : '▶';
+  document.getElementById('status-text').textContent = isPlaying ? '재생중' : '일시정지';
+
+  if (isPlaying) {
+    const seq = getSeq();
+    const clip = seq[currentClipIdx];
+    if (clip?.type === 'image') {
+      slideTimer = setTimeout(() => nextClip(), clip.duration * 1000);
+    } else if (videoEl) {
+      videoEl.play();
+      (function loop(){ drawPreview(); if(videoEl&&!videoEl.paused) requestAnimationFrame(loop); })();
+    }
+    startClock();
+    if (musicAudio) musicAudio.play().catch(()=>{});
+    if (narAudio) narAudio.play().catch(()=>{});
+  } else {
+    clearTimeout(slideTimer);
+    if (videoEl) videoEl.pause();
+    stopClock();
+    if (musicAudio) musicAudio.pause();
+    if (narAudio) narAudio.pause();
+  }
+}
+
+function startClock() {
+  clearInterval(clockTimer);
+  const seq = getSeq();
+  totalDuration = seq.reduce((s,c)=>s+c.duration,0);
+  clockTimer = setInterval(() => {
+    elapsed = Math.min(elapsed+0.5, totalDuration);
+    updateTimeline();
+  }, 500);
+}
+function stopClock() { clearInterval(clockTimer); }
+
+function updateTimeline() {
+  const seq = getSeq();
+  totalDuration = seq.reduce((s,c)=>s+c.duration,0);
+  const pct = totalDuration ? (elapsed/totalDuration)*100 : 0;
+  document.getElementById('timeline-prog').style.width = pct+'%';
+  document.getElementById('timeline-time').textContent = `${fmtTime(elapsed)} / ${fmtTime(totalDuration)}`;
+  document.getElementById('rp-dur').textContent = fmtTime(totalDuration);
+  document.getElementById('total-dur-label').textContent = fmtTime(totalDuration);
+}
+function seekTimeline(e) {
+  const bar = document.getElementById('timeline-bar');
+  const pct = e.offsetX / bar.clientWidth;
+  elapsed = pct * totalDuration;
+  updateTimeline();
+}
+function fmtTime(s) {
+  const m = Math.floor(s/60), sec = Math.floor(s%60);
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function toggleMute() {
+  isMuted = !isMuted;
+  document.getElementById('mute-btn').textContent = isMuted ? '🔇' : '🔊';
+  if (videoEl) videoEl.muted = isMuted;
+  if (musicAudio) musicAudio.muted = isMuted;
+  if (narAudio) narAudio.muted = isMuted;
+}
+
+// ── TEXTS ──
+function updateTexts() {
+  document.getElementById('txt-first').textContent = document.getElementById('txt1').value;
+  document.getElementById('txt-second').textContent = document.getElementById('txt2').value;
+  document.getElementById('txt-third').textContent = document.getElementById('txt3').value;
+}
+
+// ── IMAGE UPLOAD ──
+function addImages(input) {
+  const files = Array.from(input.files);
+  const remaining = 10 - images.length;
+  if (!remaining) { showToast('이미지는 최대 10장까지 가능합니다'); return; }
+  const toAdd = files.slice(0, remaining);
+  toAdd.forEach(file => {
+    const url = URL.createObjectURL(file);
+    images.push({ file, url, name: file.name });
+  });
+  if (files.length > remaining) showToast(`${files.length - remaining}장은 용량 초과로 제외됩니다`);
+  input.value = '';
+  renderImgList();
+  updateInfo();
+  if (currentClipIdx === 0 && images.length === toAdd.length) loadClip(0);
+}
+
+function removeImage(idx) {
+  URL.revokeObjectURL(images[idx].url);
+  images.splice(idx, 1);
+  renderImgList();
+  updateInfo();
+  if (!getSeq().length) { currentImg=null; drawPreview(); }
+  else loadClip(Math.min(currentClipIdx, getSeq().length-1));
+}
+
+function renderImgList() {
+  const list = document.getElementById('img-list');
+  const count = document.getElementById('img-count');
+  count.textContent = `(${images.length}/10)`;
+  document.getElementById('rp-img').textContent = `${images.length} / 10`;
+  list.innerHTML = '';
+  images.forEach((img, i) => {
+    const el = document.createElement('div');
+    el.className = 'media-item';
+    el.innerHTML = `<img class="media-thumb" src="${img.url}">
+      <div class="media-info"><div class="media-name">${img.name}</div><div class="media-meta">${slideInterval}초</div></div>
+      <div class="media-del" onclick="removeImage(${i})">✕</div>`;
+    el.onclick = (e) => { if (!e.target.classList.contains('media-del')) { loadClip(i); } };
+    list.appendChild(el);
+  });
+  renderSeqList();
+}
+
+// ── VIDEO UPLOAD ──
+function addVideos(input) {
+  const files = Array.from(input.files);
+  const remaining = 5 - videos.length;
+  if (!remaining) { showToast('동영상은 최대 5개까지 가능합니다'); return; }
+  const toAdd = files.slice(0, remaining);
+  let loaded = 0;
+  toAdd.forEach(file => {
+    const url = URL.createObjectURL(file);
+    const tmpVid = document.createElement('video');
+    tmpVid.src = url;
+    tmpVid.onloadedmetadata = () => {
+      videos.push({ file, url, name: file.name, duration: tmpVid.duration });
+      loaded++;
+      if (loaded === toAdd.length) { renderVidList(); updateInfo(); }
+    };
+    tmpVid.onerror = () => {
+      videos.push({ file, url, name: file.name, duration: 5 });
+      loaded++;
+      if (loaded === toAdd.length) { renderVidList(); updateInfo(); }
+    };
+  });
+  input.value = '';
+}
+
+function removeVideo(idx) {
+  URL.revokeObjectURL(videos[idx].url);
+  videos.splice(idx, 1);
+  renderVidList();
+  updateInfo();
+  if (!getSeq().length) { stopVideoEl(); drawPreview(); }
+}
+
+function renderVidList() {
+  const list = document.getElementById('vid-list');
+  const count = document.getElementById('vid-count');
+  count.textContent = `(${videos.length}/5)`;
+  document.getElementById('rp-vid').textContent = `${videos.length} / 5`;
+  list.innerHTML = '';
+  videos.forEach((vid, i) => {
+    const el = document.createElement('div');
+    el.className = 'media-item';
+    const imgIdx = images.length + i;
+    el.innerHTML = `<div class="media-thumb-video">▶</div>
+      <div class="media-info"><div class="media-name">${vid.name}</div><div class="media-meta">${fmtTime(vid.duration)}</div></div>
+      <div class="media-del" onclick="removeVideo(${i})">✕</div>`;
+    el.onclick = (e) => { if (!e.target.classList.contains('media-del')) { loadClip(imgIdx); } };
+    list.appendChild(el);
+  });
+  renderSeqList();
+}
+
+// ── SEQUENCE LIST (right panel) ──
+function renderSeqList() {
+  const seq = getSeq();
+  const list = document.getElementById('seq-list');
+  list.innerHTML = '';
+  seq.forEach((clip, i) => {
+    const el = document.createElement('div');
+    el.className = 'seq-item' + (i === currentClipIdx ? ' playing' : '');
+    el.innerHTML = `<span class="seq-item-idx">${String(i+1).padStart(2,'0')}</span>
+      <span class="seq-item-name">${clip.data.name}</span>
+      <span class="seq-item-dur">${fmtTime(clip.duration)}</span>`;
+    el.onclick = () => loadClip(i);
+    list.appendChild(el);
+  });
+}
+function updateSeqList() { renderSeqList(); }
+
+// ── AUDIO ──
+let currentAudioTab = 'music';
+function setAudioTab(el, type) {
+  currentAudioTab = type;
+  document.querySelectorAll('.audio-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const zone = document.getElementById('audio-upload-zone');
+  if (type === 'music') {
+    zone.innerHTML = '<div class="upload-zone-icon">🎵</div><div class="upload-zone-text">음악 파일 업로드</div><div class="upload-zone-limit">MP3, WAV, AAC</div>';
+    zone.onclick = () => document.getElementById('musicInput').click();
+  } else {
+    zone.innerHTML = '<div class="upload-zone-icon">🎙️</div><div class="upload-zone-text">나레이션 파일 업로드</div><div class="upload-zone-limit">MP3, WAV, AAC</div>';
+    zone.onclick = () => document.getElementById('narInput').click();
+  }
+}
+
+function addAudio(input, type) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  if (type === 'music') {
+    if (musicAudio) { musicAudio.pause(); URL.revokeObjectURL(musicAudio.src); }
+    musicAudio = new Audio(url);
+    musicAudio.loop = true;
+    musicAudio.volume = document.getElementById('music-vol').value / 100;
+    document.getElementById('music-name').textContent = file.name;
+    document.getElementById('music-item').style.display = 'flex';
+  } else {
+    if (narAudio) { narAudio.pause(); URL.revokeObjectURL(narAudio.src); }
+    narAudio = new Audio(url);
+    narAudio.volume = document.getElementById('nar-vol').value / 100;
+    document.getElementById('nar-name').textContent = file.name;
+    document.getElementById('nar-item').style.display = 'flex';
+  }
+  input.value = '';
+}
+
+function removeAudio(type) {
+  if (type === 'music') {
+    if (musicAudio) { musicAudio.pause(); musicAudio = null; }
+    document.getElementById('music-item').style.display = 'none';
+  } else {
+    if (narAudio) { narAudio.pause(); narAudio = null; }
+    document.getElementById('nar-item').style.display = 'none';
+  }
+}
+
+function setVolume(type, val) {
+  if (type === 'music' && musicAudio) musicAudio.volume = val/100;
+  if (type === 'narration' && narAudio) narAudio.volume = val/100;
+}
+
+// ── ANIMATION ──
+function selectAnim(el) {
+  document.querySelectorAll('.anim-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentAnim = el.dataset.anim;
+  document.getElementById('rp-anim').textContent = el.textContent.trim().replace(/[^\uAC00-\uD7A3가-힣a-zA-Z\s]/g,'').trim() || '없음';
+  initParticles(currentAnim);
+}
+
+function setImgTrans(el, val) {
+  document.querySelectorAll('.trans-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  imgTransition = val;
+}
+
+// ── SECTION TOGGLE ──
+function toggleSection(header) {
+  const arrow = header.querySelector('.section-arrow');
+  const body = header.nextElementSibling;
+  const isOpen = body.classList.toggle('open');
+  arrow.classList.toggle('open', isOpen);
+}
+
+// ── INFO ──
+function updateInfo() {
+  renderSeqList();
+  const seq = getSeq();
+  totalDuration = seq.reduce((s,c)=>s+c.duration,0);
+  document.getElementById('rp-dur').textContent = fmtTime(totalDuration);
+  document.getElementById('total-dur-label').textContent = fmtTime(totalDuration);
+  updateTimeline();
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── EXPORT ──
+let exportedURL = null;
+
+function openExportModal() {
+  const seq = getSeq();
+  if (!seq.length) { showToast('내보낼 미디어가 없습니다'); return; }
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('modal-prog-bar').style.width = '0%';
+  document.getElementById('modal-status').textContent = '렌더링 준비 중...';
+  document.getElementById('modal-dl-btn').style.display = 'none';
+  exportedURL = null;
+  startExport(seq);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+async function startExport(seq) {
+  const setStatus = (msg, pct) => {
+    document.getElementById('modal-status').textContent = msg;
+    document.getElementById('modal-prog-bar').style.width = pct+'%';
+  };
+
+  try {
+    setStatus('캔버스 설정 중...', 5);
+    // Export canvas: 540×960 (half of 1080×1920)
+    const expW = 540, expH = 960;
+    const expCanvas = document.createElement('canvas');
+    expCanvas.width = expW; expCanvas.height = expH;
+    const expCtx = expCanvas.getContext('2d');
+
+    // Check MediaRecorder support
+    const mimeType = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+    const stream = expCanvas.captureStream(30);
+    const chunks = [];
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4000000 });
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+    const recordingDone = new Promise(resolve => {
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: mimeType });
+        exportedBlob = blob;
+        exportedURL = URL.createObjectURL(blob);
+        resolve();
+      };
+    });
+
+    recorder.start(100);
+    setStatus('미디어 렌더링 중...', 10);
+
+    const txtCanvas = document.createElement('canvas');
+    txtCanvas.width = expW; txtCanvas.height = expH;
+    const txtCtx = txtCanvas.getContext('2d');
+
+    const drawTexts = () => {
+      txtCtx.clearRect(0,0,expW,expH);
+      const first = document.getElementById('txt1').value;
+      const second = document.getElementById('txt2').value;
+      const third = document.getElementById('txt3').value;
+      if (first) {
+        txtCtx.font = 'italic 300 36px "Cormorant Garamond"';
+        txtCtx.fillStyle = 'rgba(255,255,255,0.9)';
+        txtCtx.textAlign = 'center';
+        txtCtx.shadowColor = 'rgba(0,0,0,0.8)';
+        txtCtx.shadowBlur = 10;
+        txtCtx.fillText(first, expW/2, 60);
+      }
+      if (second) {
+        txtCtx.font = '300 26px "Noto Sans KR"';
+        txtCtx.fillStyle = 'rgba(255,255,255,0.8)';
+        txtCtx.fillText(second, expW/2, 95);
+      }
+      if (third) {
+        txtCtx.font = '300 22px "Noto Sans KR"';
+        txtCtx.fillStyle = 'rgba(255,255,255,0.7)';
+        txtCtx.fillText(third, expW/2, expH-30);
+      }
+    };
+
+    let totalDur = seq.reduce((s,c)=>s+c.duration,0);
+    let done = 0;
+
+    for (let i = 0; i < seq.length; i++) {
+      const clip = seq[i];
+      setStatus(`클립 ${i+1}/${seq.length} 렌더링 중...`, 10 + (done/totalDur)*80);
+
+      if (clip.type === 'image') {
+        const img = await loadImgEl(clip.data.url);
+        const dur = clip.duration;
+        const frames = dur * 30;
+        for (let f = 0; f < frames; f++) {
+          expCtx.clearRect(0,0,expW,expH);
+          expCtx.drawImage(img, 0, 0, expW, expH);
+          drawTexts();
+          expCtx.drawImage(txtCanvas, 0, 0);
+          await sleep(1000/30);
+        }
+        done += dur;
+      } else {
+        const vidEl = await loadVideoForExport(clip.data.url);
+        vidEl.currentTime = 0;
+        await vidEl.play();
+        const dur = clip.data.duration || 5;
+        const frames = dur * 30;
+        for (let f = 0; f < frames; f++) {
+          expCtx.clearRect(0,0,expW,expH);
+          try { expCtx.drawImage(vidEl, 0, 0, expW, expH); } catch(e){}
+          drawTexts();
+          expCtx.drawImage(txtCanvas, 0, 0);
+          await sleep(1000/30);
+        }
+        vidEl.pause();
+        done += dur;
+      }
+      setStatus(`클립 ${i+1}/${seq.length} 완료`, 10 + (done/totalDur)*80);
+    }
+
+    setStatus('파일 생성 중...', 90);
+    recorder.stop();
+    await recordingDone;
+
+    setStatus('✅ 완료! 저장 버튼을 눌러 다운로드하세요.', 100);
+    document.getElementById('modal-dl-btn').style.display = 'inline-block';
+
+  } catch(err) {
+    console.error(err);
+    document.getElementById('modal-status').textContent = '❌ 오류: ' + err.message;
+  }
+}
+
+function loadImgEl(url) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.crossOrigin='anonymous';
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = url;
+  });
+}
+
+function loadVideoForExport(url) {
+  return new Promise((res) => {
+    const v = document.createElement('video');
+    v.src = url; v.muted = true; v.playsInline = true; v.crossOrigin='anonymous';
+    v.oncanplay = () => res(v);
+    v.onerror = () => res(v);
+    v.load();
+  });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function downloadVideo() {
+  if (!exportedURL) return;
+  const a = document.createElement('a');
+  a.href = exportedURL;
+  // Try mp4, but it'll be webm from browser API
+  a.download = 'studio_export.webm';
+  a.click();
+  showToast('파일 저장 완료! (WebM 형식)');
+}
+
+// Drag-and-drop on upload zones
+document.querySelectorAll('.upload-zone').forEach(zone => {
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor='var(--accent)'; });
+  zone.addEventListener('dragleave', () => zone.style.borderColor='');
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.style.borderColor='';
+    const files = e.dataTransfer.files;
+    if (!files.length) return;
+    const zoneId = zone.parentElement.querySelector('input[type=file]')?.id;
+    if (zoneId) {
+      const input = document.getElementById(zoneId);
+      // Simulate file selection
+      const dt = new DataTransfer();
+      Array.from(files).forEach(f => dt.items.add(f));
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change'));
+    }
+  });
+});
+
+// Init
+drawPreview();
+initParticles('none');
+</script>
+</body>
+</html>
